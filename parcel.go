@@ -92,21 +92,20 @@ func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
 	// менять адрес можно только если значение статуса registered
 
-	var status string
-	err := s.db.QueryRow(`SELECT status FROM parcel WHERE number = ?`, number).Scan(&status)
+	res, err := s.db.Exec(
+		`UPDATE parcel SET address = ? WHERE number = ? AND status = ?`,
+		address, number, ParcelStatusRegistered,
+	)
 	if err != nil {
 		return err
 	}
-
-	if status != ParcelStatusRegistered {
-		return fmt.Errorf("address can be changed only for status 'registered'")
-	}
-
-	_, err = s.db.Exec(`UPDATE parcel SET address = ? WHERE number = ?`, address, number)
+	n, err := res.RowsAffected()
 	if err != nil {
 		return err
 	}
-
+	if n == 0 {
+		return fmt.Errorf("address can be changed only for status 'registered' or parcel not found")
+	}
 	return nil
 }
 
@@ -114,20 +113,19 @@ func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
 	// удалять строку можно только если значение статуса registered
 
-	var status string
-	err := s.db.QueryRow(`SELECT status FROM parcel WHERE number = ?`, number).Scan(&status)
+	res, err := s.db.Exec(
+		`DELETE FROM parcel WHERE number = ? AND status = ?`,
+		number, ParcelStatusRegistered,
+	)
 	if err != nil {
 		return err
 	}
-
-	if status != ParcelStatusRegistered {
-		return fmt.Errorf("deletion allowed only for status 'registered'")
-	}
-
-	_, err = s.db.Exec(`DELETE FROM parcel WHERE number = ?`, number)
+	n, err := res.RowsAffected()
 	if err != nil {
 		return err
 	}
-
+	if n == 0 {
+		return fmt.Errorf("deletion allowed only for status 'registered' or parcel not found")
+	}
 	return nil
 }
